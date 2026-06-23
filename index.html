@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Absensi Kantor & Kalkulator Tunjangan</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Navigation Bar -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-md shadow-indigo-100 flex items-center justify-center">
+                        <i class="fa-solid fa-clipboard-user text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold text-slate-900 tracking-tight leading-none">AbsenKita</h1>
+                        <span class="text-xs text-slate-500 font-medium">Sistem Absensi & Kalkulator Kehadiran</span>
+                    </div>
+                </div>
+                <!-- Realtime Clock Widget -->
+                <div class="flex items-center space-x-4">
+                    <div class="hidden md:flex flex-col text-right">
+                        <span id="live-date" class="text-xs text-slate-500 font-medium">Selasa, 23 Juni 2026</span>
+                        <span id="live-time" class="text-sm font-bold text-indigo-600">10:20:02 WIB</span>
+                    </div>
+                    <div class="bg-slate-100 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 flex items-center space-x-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span>Mode Offline</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        
+        <!-- Stats Widgets -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Karyawan</p>
+                    <h3 id="stat-total-emp" class="text-2xl font-bold text-slate-800 mt-1">0</h3>
+                </div>
+                <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
+                    <i class="fa-solid fa-users text-xl"></i>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Hadir Tepat Waktu</p>
+                    <h3 id="stat-ontime" class="text-2xl font-bold text-emerald-600 mt-1">0</h3>
+                </div>
+                <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                    <i class="fa-solid fa-user-check text-xl"></i>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Terlambat</p>
+                    <h3 id="stat-late" class="text-2xl font-bold text-amber-500 mt-1">0</h3>
+                </div>
+                <div class="p-3 bg-amber-50 text-amber-500 rounded-xl">
+                    <i class="fa-solid fa-user-clock text-xl"></i>
+                </div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Izin & Sakit</p>
+                    <h3 id="stat-excused" class="text-2xl font-bold text-rose-500 mt-1">0</h3>
+                </div>
+                <div class="p-3 bg-rose-50 text-rose-500 rounded-xl">
+                    <i class="fa-solid fa-user-minus text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Middle Column Split (Forms & Settings vs Table) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Left Side Controls: Attendance Check-in Simulator & Calculator Config -->
+            <div class="lg:col-span-1 space-y-6">
+                
+                <!-- Quick Check-in Simulator -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                    <div class="flex items-center space-x-2 border-b border-slate-100 pb-3">
+                        <i class="fa-solid fa-fingerprint text-indigo-600 text-lg"></i>
+                        <h2 class="text-md font-bold text-slate-800">Simulasi Tap Absen</h2>
+                    </div>
+                    
+                    <form id="attendance-form" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Pilih Nama Karyawan</label>
+                            <select id="select-employee" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 p-3 outline-none transition-all">
+                                <!-- Populated dynamically by JS -->
+                            </select>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Simulasi Jam</label>
+                                <input type="time" id="sim-time" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 p-3 outline-none transition-all">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Atau Gunakan</label>
+                                <button type="button" id="btn-use-current" class="w-full h-[46px] bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2 px-3 rounded-xl transition-all border border-slate-200 flex items-center justify-center space-x-1">
+                                    <i class="fa-solid fa-clock"></i>
+                                    <span>Waktu Asli</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 pt-2">
+                            <button type="button" id="btn-checkin" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-xl shadow-md shadow-indigo-100 hover:shadow-lg hover:shadow-indigo-200 transition-all text-xs flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-right-to-bracket"></i>
+                                <span>Check-In</span>
+                            </button>
+                            <button type="button" id="btn-checkout" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-3 px-4 rounded-xl shadow-md transition-all text-xs flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-right-from-bracket"></i>
+                                <span>Check-Out</span>
+                            </button>
+                        </div>
+
+                        <button type="button" id="btn-excuse" class="w-full bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 font-semibold py-2.5 px-4 rounded-xl transition-all text-xs flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-calendar-day"></i>
+                            <span>Izin / Sakit / Cuti</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Live Calculator Parameters Config -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                    <div class="flex items-center space-x-2 border-b border-slate-100 pb-3">
+                        <i class="fa-solid fa-calculator text-indigo-600 text-lg"></i>
+                        <h2 class="text-md font-bold text-slate-800">Kalkulator Tunjangan Kerja</h2>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Standard Jam Masuk</label>
+                            <input type="time" id="param-limit-time" value="08:00" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <span class="text-[10px] text-slate-400">Jam masuk toleransi keterlambatan.</span>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Tunjangan Harian (Rp)</label>
+                            <input type="number" id="param-allowance" value="50000" step="5000" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Denda Terlambat per Menit (Rp)</label>
+                            <input type="number" id="param-penalty" value="1000" step="100" class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3.5 space-y-2">
+                            <h4 class="text-xs font-bold text-indigo-800">Total Pembayaran Berjalan:</h4>
+                            <div class="flex justify-between items-baseline">
+                                <span class="text-xs text-indigo-600">Total Tunjangan Cair</span>
+                                <span id="total-payout-display" class="text-lg font-extrabold text-indigo-900">Rp 0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add New Employee Feature -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                    <div class="flex items-center space-x-2 border-b border-slate-100 pb-3">
+                        <i class="fa-solid fa-user-plus text-slate-700 text-lg"></i>
+                        <h2 class="text-md font-bold text-slate-800">Tambah Karyawan Baru</h2>
+                    </div>
+                    <form id="add-employee-form" class="space-y-3">
+                        <input type="text" id="new-emp-name" placeholder="Nama Karyawan..." class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-indigo-500" required>
+                        <input type="text" id="new-emp-role" placeholder="Jabatan (e.g. IT, HR, Sales)..." class="w-full bg-slate-50 border border-slate-200 text-slate-800 text-sm rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-indigo-500" required>
+                        <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 rounded-xl text-xs transition-all">
+                            Daftarkan Karyawan
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+
+            <!-- Right Side Controls: Log and Table System -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <!-- Filter and Utilities Section -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="relative flex-grow">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i>
+                            <input type="text" id="search-input" placeholder="Cari nama karyawan..." class="pl-10 pr-4 py-2 w-full bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                        </div>
+                        
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="filter-status" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl p-2.5 outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="all">Semua Status</option>
+                                <option value="Tepat Waktu">Tepat Waktu</option>
+                                <option value="Terlambat">Terlambat</option>
+                                <option value="Izin / Sakit">Izin / Sakit</option>
+                            </select>
+                            
+                            <button id="btn-export-csv" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 px-4 rounded-xl text-xs transition-all border border-slate-200 flex items-center space-x-1.5">
+                                <i class="fa-solid fa-file-csv text-base"></i>
+                                <span>Ekspor CSV</span>
+                            </button>
+
+                            <button id="btn-clear-all" class="bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold py-2.5 px-4 rounded-xl text-xs transition-all border border-rose-100 flex items-center space-x-1.5">
+                                <i class="fa-solid fa-trash-can"></i>
+                                <span>Reset Hari Ini</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Attendance Table -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+                        <h3 class="font-bold text-slate-800 text-md">Tabel Monitoring Absen & Perhitungan Tunjangan</h3>
+                        <span class="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded-full font-semibold" id="total-logs-count">0 Baris</span>
+                    </div>
+                    
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-100 text-slate-400 text-[10px] uppercase font-bold tracking-wider">
+                                    <th class="py-4 px-6">Nama / Jabatan</th>
+                                    <th class="py-4 px-6 text-center">Check-In</th>
+                                    <th class="py-4 px-6 text-center">Check-Out</th>
+                                    <th class="py-4 px-6 text-center">Terlambat (Menit)</th>
+                                    <th class="py-4 px-6 text-center">Status</th>
+                                    <th class="py-4 px-6 text-right">Tunjangan</th>
+                                    <th class="py-4 px-6 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendance-table-body" class="divide-y divide-slate-100 text-sm">
+                                <!-- Dynamic records go here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Empty Table Message -->
+                    <div id="empty-state" class="p-12 flex flex-col items-center justify-center text-center hidden">
+                        <div class="bg-slate-100 p-4 rounded-full text-slate-400 mb-3">
+                            <i class="fa-solid fa-inbox text-3xl"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-700 mb-1">Belum Ada Absensi</h4>
+                        <p class="text-xs text-slate-400 max-w-sm">Daftarkan karyawan atau lakukan simulasi Tap Absen di kolom sebelah kiri.</p>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-slate-500 text-xs gap-3">
+            <p>&copy; 2026 AbsenKita. Semua hak cipta dilindungi.</p>
+            <div class="flex space-x-4">
+                <a href="#" class="hover:underline">Panduan Pengguna</a>
+                <span>&middot;</span>
+                <a href="#" class="hover:underline">Metrik Rumus</a>
+                <span>&middot;</span>
+                <a href="#" class="hover:underline">Tentang Kami</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Custom Toast System (Replacement for banned 'alert()') -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-10 opacity-0 transition-all duration-300 flex items-center p-4 space-x-3 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-800 max-w-sm">
+        <div id="toast-icon-wrapper" class="p-2 rounded-lg text-white">
+            <i id="toast-icon" class="fa-solid"></i>
+        </div>
+        <div>
+            <p id="toast-message" class="text-xs font-semibold">Pesan notifikasi di sini.</p>
+        </div>
+    </div>
+
+    <!-- JS Functionality -->
+    <script>
+        
+        // Initial Mock Data (Employees Database)
+        let employees = [
+            { id: "EMP01", name: "Budi Santoso", role: "UI/UX Designer" },
+            { id: "EMP02", name: "Siti Aminah", role: "Software Engineer" },
+            { id: "EMP03", name: "Rian Wijaya", role: "Product Manager" },
+            { id: "EMP04", name: "Dewi Lestari", role: "HR Specialist" },
+            { id: "EMP05", name: "Ahmad Fauzi", role: "Fullstack Developer" }
+        ];
+
+        // Initial Attendance Logs State (In-Memory)
+        let logs = [
+            { id: "LOG01", empId: "EMP01", name: "Budi Santoso", role: "UI/UX Designer", checkIn: "07:55", checkOut: "17:00", lateMinutes: 0, status: "Tepat Waktu", allowance: 50000 },
+            { id: "LOG02", empId: "EMP02", name: "Siti Aminah", role: "Software Engineer", checkIn: "08:15", checkOut: "17:00", lateMinutes: 15, status: "Terlambat", allowance: 35000 },
+            { id: "LOG03", empId: "EMP03", name: "Rian Wijaya", role: "Product Manager", checkIn: "07:45", checkOut: "17:30", lateMinutes: 0, status: "Tepat Waktu", allowance: 50000 },
+            { id: "LOG04", empId: "EMP04", name: "Dewi Lestari", role: "HR Specialist", checkIn: "--:--", checkOut: "--:--", lateMinutes: 0, status: "Izin / Sakit", allowance: 0 }
+        ];
+
+        
+        // Setup Date and Clock update
+        function updateClock() {
+            const now = new Date();
+            
+            // Format Date Indoneisan Style
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const indoDate = now.toLocaleDateString('id-ID', options);
+            
+            // Format Time
+            const timeStr = now.toTimeString().split(' ')[0] + " WIB";
+            
+            document.getElementById('live-date').innerText = indoDate;
+            document.getElementById('live-time').innerText = timeStr;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Helper to fill current time to Simulation
+        function setCurrentTimeToSimulation() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('sim-time').value = `${hours}:${minutes}`;
+        }
+        setCurrentTimeToSimulation();
+
+        // Populate Employee Selection in Simulator Dropdown
+        function renderEmployeeDropdown() {
+            const dropdown = document.getElementById('select-employee');
+            dropdown.innerHTML = "";
+            employees.forEach(emp => {
+                const opt = document.createElement('option');
+                opt.value = emp.id;
+                opt.textContent = `${emp.name} (${emp.role})`;
+                dropdown.appendChild(opt);
+            });
+        }
+
+
+        // Render Logs table & Statistics
+        function renderLogs() {
+            const searchVal = document.getElementById('search-input').value.toLowerCase();
+            const statusFilter = document.getElementById('filter-status').value;
+            const tbody = document.getElementById('attendance-table-body');
+            const emptyState = document.getElementById('empty-state');
+            
+            tbody.innerHTML = "";
+
+            // Filtering based on search and selected filter status
+            const filteredLogs = logs.filter(log => {
+                const matchSearch = log.name.toLowerCase().includes(searchVal);
+                const matchStatus = (statusFilter === 'all') || (log.status === statusFilter);
+                return matchSearch && matchStatus;
+            });
+
+            if (filteredLogs.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            // Global Statistics recalculators
+            let totalOnTime = 0;
+            let totalLate = 0;
+            let totalExcused = 0;
+            let totalPayout = 0;
+
+            filteredLogs.forEach(log => {
+                // Check Stats dynamically
+                if (log.status === 'Tepat Waktu') totalOnTime++;
+                if (log.status === 'Terlambat') totalLate++;
+                if (log.status === 'Izin / Sakit') totalExcused++;
+                totalPayout += log.allowance;
+
+                // Color coding statuses
+                let badgeClass = "";
+                if (log.status === 'Tepat Waktu') {
+                    badgeClass = "bg-emerald-50 text-emerald-700 border-emerald-100";
+                } else if (log.status === 'Terlambat') {
+                    badgeClass = "bg-amber-50 text-amber-700 border-amber-100";
+                } else if (log.status === 'Izin / Sakit') {
+                    badgeClass = "bg-rose-50 text-rose-700 border-rose-100";
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-all";
+                tr.innerHTML = `
+                    <td class="py-4 px-6">
+                        <p class="font-bold text-slate-800">${log.name}</p>
+                        <p class="text-xs text-slate-400 font-medium">${log.role}</p>
+                    </td>
+                    <td class="py-4 px-6 text-center text-xs font-semibold text-slate-600">${log.checkIn}</td>
+                    <td class="py-4 px-6 text-center text-xs font-semibold text-slate-600">${log.checkOut}</td>
+                    <td class="py-4 px-6 text-center text-xs font-bold ${log.lateMinutes > 0 ? 'text-amber-500' : 'text-slate-400'}">${log.lateMinutes > 0 ? log.lateMinutes : '-'}</td>
+                    <td class="py-4 px-6 text-center">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${badgeClass}">
+                            ${log.status}
+                        </span>
+                    </td>
+                    <td class="py-4 px-6 text-right font-extrabold text-indigo-600">
+                        ${formatRupiah(log.allowance)}
+                    </td>
+                    <td class="py-4 px-6 text-center">
+                        <button onclick="deleteLog('${log.id}')" class="text-slate-400 hover:text-rose-600 transition-colors duration-200">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Update Statistics elements
+            document.getElementById('stat-total-emp').innerText = employees.length;
+            document.getElementById('stat-ontime').innerText = totalOnTime;
+            document.getElementById('stat-late').innerText = totalLate;
+            document.getElementById('stat-excused').innerText = totalExcused;
+            document.getElementById('total-logs-count').innerText = `${filteredLogs.length} Baris`;
+            
+            // Recalculating the global pay summary
+            document.getElementById('total-payout-display').innerText = formatRupiah(totalPayout);
+        }
+
+        // Display Indonesian Rupiah format
+        function formatRupiah(value) {
+            return "Rp " + value.toLocaleString('id-ID');
+        }
+
+        // Calculate custom allowance penalty & setup status
+        function calculateTunjanganAndStatus(checkInTimeStr) {
+            const limitTimeStr = document.getElementById('param-limit-time').value;
+            const defaultAllowance = parseInt(document.getElementById('param-allowance').value) || 0;
+            const penaltyPerMin = parseInt(document.getElementById('param-penalty').value) || 0;
+
+            if (checkInTimeStr === "--:--") {
+                return { lateMinutes: 0, status: "Tepat Waktu", allowance: defaultAllowance };
+            }
+
+            // Split Time parts
+            const [inHour, inMin] = checkInTimeStr.split(':').map(Number);
+            const [limitHour, limitMin] = limitTimeStr.split(':').map(Number);
+
+            const checkInTotalMin = (inHour * 60) + inMin;
+            const limitTotalMin = (limitHour * 60) + limitMin;
+
+            if (checkInTotalMin > limitTotalMin) {
+                const late = checkInTotalMin - limitTotalMin;
+                const totalPenalty = late * penaltyPerMin;
+                const netAllowance = Math.max(0, defaultAllowance - totalPenalty);
+                return {
+                    lateMinutes: late,
+                    status: "Terlambat",
+                    allowance: netAllowance
+                };
+            } else {
+                return {
+                    lateMinutes: 0,
+                    status: "Tepat Waktu",
+                    allowance: defaultAllowance
+                };
+            }
+        }
+
+
+        // Submit Simulator Action - Check-In
+        document.getElementById('btn-checkin').addEventListener('click', () => {
+            const empId = document.getElementById('select-employee').value;
+            const simTime = document.getElementById('sim-time').value || "08:00";
+            const empObj = employees.find(e => e.id === empId);
+
+            if (!empObj) return;
+
+            // Check if user already checked in today
+            const logIndex = logs.findIndex(l => l.empId === empId);
+            const calculation = calculateTunjanganAndStatus(simTime);
+
+            if (logIndex !== -1) {
+                // Update Existing entry
+                logs[logIndex].checkIn = simTime;
+                logs[logIndex].status = calculation.status;
+                logs[logIndex].lateMinutes = calculation.lateMinutes;
+                logs[logIndex].allowance = calculation.allowance;
+                showToast(`Success: Mengupdate Check-In ${empObj.name} pukul ${simTime}`, "success");
+            } else {
+                // Add New Log Entry
+                logs.push({
+                    id: "LOG" + Date.now(),
+                    empId: empId,
+                    name: empObj.name,
+                    role: empObj.role,
+                    checkIn: simTime,
+                    checkOut: "--:--",
+                    lateMinutes: calculation.lateMinutes,
+                    status: calculation.status,
+                    allowance: calculation.allowance
+                });
+                showToast(`Check-In Berhasil: ${empObj.name} pukul ${simTime}`, "success");
+            }
+
+            renderLogs();
+        });
+
+        // Submit Simulator Action - Check-Out
+        document.getElementById('btn-checkout').addEventListener('click', () => {
+            const empId = document.getElementById('select-employee').value;
+            const simTime = document.getElementById('sim-time').value || "17:00";
+            const empObj = employees.find(e => e.id === empId);
+
+            if (!empObj) return;
+
+            const logIndex = logs.findIndex(l => l.empId === empId);
+
+            if (logIndex !== -1) {
+                logs[logIndex].checkOut = simTime;
+                showToast(`Check-Out Berhasil: ${empObj.name} pulang pukul ${simTime}`, "info");
+            } else {
+                // User hasn't checked in, but checking out. We auto-check in at standard time
+                const limitTimeStr = document.getElementById('param-limit-time').value;
+                const calculation = calculateTunjanganAndStatus(limitTimeStr);
+                
+                logs.push({
+                    id: "LOG" + Date.now(),
+                    empId: empId,
+                    name: empObj.name,
+                    role: empObj.role,
+                    checkIn: limitTimeStr,
+                    checkOut: simTime,
+                    lateMinutes: calculation.lateMinutes,
+                    status: calculation.status,
+                    allowance: calculation.allowance
+                });
+                showToast(`Check-Out Instan: ${empObj.name} didata masuk jam standard dan pulang jam ${simTime}`, "info");
+            }
+
+            renderLogs();
+        });
+
+        // Submit Simulator Action - Excuse (Izin / Sakit)
+        document.getElementById('btn-excuse').addEventListener('click', () => {
+            const empId = document.getElementById('select-employee').value;
+            const empObj = employees.find(e => e.id === empId);
+
+            if (!empObj) return;
+
+            const logIndex = logs.findIndex(l => l.empId === empId);
+
+            const excuseLog = {
+                id: "LOG" + Date.now(),
+                empId: empId,
+                name: empObj.name,
+                role: empObj.role,
+                checkIn: "--:--",
+                checkOut: "--:--",
+                lateMinutes: 0,
+                status: "Izin / Sakit",
+                allowance: 0 // No allowance for missed days
+            };
+
+            if (logIndex !== -1) {
+                logs[logIndex] = excuseLog;
+            } else {
+                logs.push(excuseLog);
+            }
+
+            showToast(`Status Diperbarui: ${empObj.name} diset Izin/Sakit`, "warning");
+            renderLogs();
+        });
+
+        // Delete individual Log row
+        function deleteLog(logId) {
+            logs = logs.filter(l => l.id !== logId);
+            showToast("Log absensi berhasil dihapus", "info");
+            renderLogs();
+        }
+
+        // Register New Employee form handler
+        document.getElementById('add-employee-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('new-emp-name').value.trim();
+            const role = document.getElementById('new-emp-role').value.trim();
+
+            if (!name || !role) return;
+
+            const newId = "EMP" + String(employees.length + 1).padStart(2, '0');
+            employees.push({ id: newId, name: name, role: role });
+
+            // Reset Form fields
+            document.getElementById('new-emp-name').value = "";
+            document.getElementById('new-emp-role').value = "";
+
+            renderEmployeeDropdown();
+            renderLogs();
+            showToast(`Berhasil mendaftarkan karyawan: ${name}`, "success");
+        });
+
+
+        // Search & Filter event listeners
+        document.getElementById('search-input').addEventListener('input', renderLogs);
+        document.getElementById('filter-status').addEventListener('change', renderLogs);
+        
+        // Dynamic re-calculation on settings update
+        document.getElementById('param-limit-time').addEventListener('change', recalculateExistingLogs);
+        document.getElementById('param-allowance').addEventListener('change', recalculateExistingLogs);
+        document.getElementById('param-penalty').addEventListener('change', recalculateExistingLogs);
+
+        function recalculateExistingLogs() {
+            logs.forEach(log => {
+                if (log.status !== "Izin / Sakit" && log.checkIn !== "--:--") {
+                    const calc = calculateTunjanganAndStatus(log.checkIn);
+                    log.lateMinutes = calc.lateMinutes;
+                    log.status = calc.status;
+                    log.allowance = calc.allowance;
+                }
+            });
+            renderLogs();
+        }
+
+        // Use current time button logic
+        document.getElementById('btn-use-current').addEventListener('click', () => {
+            setCurrentTimeToSimulation();
+            showToast("Menggunakan waktu aktual di sistem saat ini.", "info");
+        });
+
+        // Reset and clear all attendance log logs for the day
+        document.getElementById('btn-clear-all').addEventListener('click', () => {
+            logs = [];
+            showToast("Semua data absensi hari ini berhasil diset ulang.", "warning");
+            renderLogs();
+        });
+
+
+        // Export Logs to CSV Utility
+        document.getElementById('btn-export-csv').addEventListener('click', () => {
+            if (logs.length === 0) {
+                showToast("Tidak ada data untuk diekspor", "warning");
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Nama Karyawan,Jabatan,Check-In,Check-Out,Keterlambatan (Menit),Status,Tunjangan (IDR)\n";
+
+            logs.forEach(log => {
+                const row = `"${log.name}","${log.role}","${log.checkIn}","${log.checkOut}",${log.lateMinutes},"${log.status}",${log.allowance}`;
+                csvContent += row + "\n";
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Absensi_Rekapitulasi_Karyawan_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("Sukses mengekspor rekapitulasi ke berkas CSV", "success");
+        });
+
+        // Dynamic Custom Toast Notification
+        function showToast(message, type = "info") {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+            const toastIconWrapper = document.getElementById('toast-icon-wrapper');
+
+            toastMsg.innerText = message;
+
+            // Reset Classes
+            toastIconWrapper.className = "p-2 rounded-lg text-white ";
+            
+            // Set styles based on toast levels
+            if (type === "success") {
+                toastIconWrapper.classList.add("bg-emerald-600");
+                toastIcon.className = "fa-solid fa-circle-check";
+            } else if (type === "warning") {
+                toastIconWrapper.classList.add("bg-amber-500");
+                toastIcon.className = "fa-solid fa-triangle-exclamation";
+            } else if (type === "info") {
+                toastIconWrapper.classList.add("bg-indigo-600");
+                toastIcon.className = "fa-solid fa-circle-info";
+            }
+
+            // Slide In Animation
+            toast.classList.remove('opacity-0', 'translate-y-10');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            // Hide Toast automatically after 3.5 seconds
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-10');
+            }, 3500);
+        }
+
+        // Initialize App UI and Data on page load
+        window.onload = function() {
+            renderEmployeeDropdown();
+            renderLogs();
+        };
+
+    </script>
+</body>
+</html>
